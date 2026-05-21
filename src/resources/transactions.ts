@@ -14,7 +14,7 @@ export class TransactionsResource {
   ): Promise<PayIslandResponse<InitializeTransactionResponse>> {
     const response = await this.httpClient.post<
       PayIslandResponse<InitializeTransactionResponse>
-    >("/api/v1/transactions/initialize", payload);
+    >("/api/v1/transactions/in/initialize", payload);
 
     return response.data;
   }
@@ -25,7 +25,7 @@ export class TransactionsResource {
     const encodedReference = encodeURIComponent(reference);
     const response = await this.httpClient.get<
       PayIslandResponse<VerifyTransactionResponse>
-    >(`/api/v1/transactions/verify/${encodedReference}`);
+    >(`/api/v1/transactions/in/check-transaction-status/${encodedReference}`);
 
     return response.data;
   }

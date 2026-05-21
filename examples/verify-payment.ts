@@ -2,7 +2,6 @@ import { PayIsland } from "@payisland/payisland-node";
 
 const payisland = new PayIsland({
   secretKey: process.env.PAYISLAND_SECRET_KEY!,
-  environment: "sandbox",
 });
 
 async function main() {

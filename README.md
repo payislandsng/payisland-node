@@ -15,30 +15,20 @@ import { PayIsland } from "@payisland/payisland-node";
 
 const payisland = new PayIsland({
   secretKey: process.env.PAYISLAND_SECRET_KEY!,
-  environment: "sandbox",
 });
 ```
 
-## Sandbox vs Live
+## Test vs Live Mode
 
-The SDK defaults to the sandbox API.
+PayIsland uses the same API base URL for test and live traffic:
 
-```ts
-const sandbox = new PayIsland({
-  secretKey: process.env.PAYISLAND_SECRET_KEY!,
-  environment: "sandbox",
-});
-
-const live = new PayIsland({
-  secretKey: process.env.PAYISLAND_SECRET_KEY!,
-  environment: "live",
-});
+```text
+https://ags.payislands.com
 ```
 
-Base URLs:
-
-- Sandbox: `https://sandbox-api.payislands.com`
-- Live: `https://api.payislands.com`
+Use a test key for sandbox behavior and a live key for production behavior. The
+SDK does not need an environment flag because PayIsland detects the mode from
+the key.
 
 You can override `baseURL` for local development or testing:
 
@@ -53,47 +43,64 @@ const payisland = new PayIsland({
 
 ```ts
 const response = await payisland.transactions.initialize({
-  amount: 5000,
-  currency: "NGN",
-  reference: "pi_123456789",
-  description: "Demo payment",
-  callbackUrl: "https://example.com/payments/callback",
-  customer: {
-    name: "Ada Lovelace",
+  callback_url: "https://example.com/webhooks/payislands",
+  payment_item_id: "3",
+  transaction_reference: "order_123",
+  channel: "card",
+  amount: "1000",
+  customer_info: {
     email: "ada@example.com",
-    phone: "+2348012345678",
-  },
-  metadata: {
-    orderId: "order_123",
+    phone_number: "08011112222",
+    first_name: "Ada",
+    last_name: "Lovelace",
   },
 });
 
-console.log(response.data.authorizationUrl ?? response.data.paymentUrl);
+console.log(response.data.authorization_url);
+```
+
+This calls:
+
+```text
+POST /api/v1/transactions/in/initialize
 ```
 
 ## Verify Transaction
 
 ```ts
-const response = await payisland.transactions.verify("pi_123456789");
+const response = await payisland.transactions.verify("PISL2509280000000238");
 
-console.log(response.data.status);
+console.log(response.data.payment_status);
 ```
 
-## Webhook Verification
+This calls:
 
-Verify webhook payloads with the raw request body and the value from the
-`x-payisland-signature` header.
+```text
+GET /api/v1/transactions/in/check-transaction-status/{reference}
+```
+
+## Webhooks
+
+PayIslands webhook payloads include the transaction `reference`. After receiving
+a webhook, verify the transaction with PayIslands before fulfilling the order.
 
 ```ts
-const isValid = payisland.webhooks.verifySignature({
+const verification = await payisland.transactions.verify(webhook.reference);
+
+if (verification.data.payment_status !== "paid") {
+  throw new Error("Payment has not been confirmed");
+}
+```
+
+If your account is configured with webhook signatures, you can verify an HMAC
+SHA256 signature with the raw request body:
+
+```ts
+const hasValidSignature = payisland.webhooks.verifySignature({
   payload: rawBody,
   signature: req.headers["x-payisland-signature"] as string,
   secret: process.env.PAYISLAND_WEBHOOK_SECRET!,
 });
-
-if (!isValid) {
-  throw new Error("Invalid PayIsland webhook signature");
-}
 ```
 
 ## Error Handling
@@ -104,7 +111,7 @@ API errors are converted into `PayIslandApiError`.
 import { PayIslandApiError } from "@payisland/payisland-node";
 
 try {
-  await payisland.transactions.verify("pi_123456789");
+  await payisland.transactions.verify("PISL2509280000000238");
 } catch (error) {
   if (error instanceof PayIslandApiError) {
     console.error(error.message);
@@ -121,7 +128,6 @@ try {
 
 ```bash
 PAYISLAND_SECRET_KEY=sk_test_xxxxxxxxxxxxx
-PAYISLAND_ENVIRONMENT=sandbox
 PAYISLAND_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxx
 ```
 

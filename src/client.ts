@@ -2,12 +2,9 @@ import axios, { type AxiosInstance } from "axios";
 import { PayIslandApiError, toPayIslandApiError } from "./errors.js";
 import { TransactionsResource } from "./resources/transactions.js";
 import { WebhooksResource } from "./resources/webhooks.js";
-import type { PayIslandConfig, PayIslandEnvironment } from "./types.js";
+import type { PayIslandConfig } from "./types.js";
 
-const BASE_URLS: Record<PayIslandEnvironment, string> = {
-  sandbox: "https://sandbox-api.payislands.com",
-  live: "https://api.payislands.com",
-};
+const DEFAULT_BASE_URL = "https://ags.payislands.com";
 
 export class PayIsland {
   public readonly baseURL: string;
@@ -21,8 +18,9 @@ export class PayIsland {
       throw new PayIslandApiError("PayIsland secretKey is required");
     }
 
-    const environment = config.environment ?? "sandbox";
-    this.baseURL = config.baseURL ?? BASE_URLS[environment];
+    // PayIsland uses one API base URL. Sandbox/live mode is determined by the
+    // provided API key, and baseURL exists only for internal/local test overrides.
+    this.baseURL = config.baseURL ?? DEFAULT_BASE_URL;
     this.httpClient = axios.create({
       baseURL: this.baseURL,
       timeout: config.timeout ?? 30_000,
