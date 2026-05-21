@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { PayIsland } from "@payisland/payisland-node";
 
 const payisland = new PayIsland({
@@ -7,7 +8,7 @@ const payisland = new PayIsland({
 async function main() {
   const response = await payisland.transactions.initialize({
     callback_url: "https://example.com/webhooks/payislands",
-    payment_item_id: "3",
+    payment_item_id: "6",
     transaction_reference: `order_${Date.now()}`,
     channel: "card",
     amount: "1000",
