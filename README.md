@@ -1,5 +1,7 @@
 # PayIsland Node SDK
 
+![CI](https://github.com/payislandsng/payisland-node/actions/workflows/ci.yml/badge.svg)
+
 Official Node.js/TypeScript SDK for integrating with PayIsland payment APIs.
 
 ## Installation
